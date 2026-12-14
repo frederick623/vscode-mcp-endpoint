@@ -1,5 +1,5 @@
 {
-  "name": "vscode-mcp-bridge",
+  "name": "vscode-mcp-endpoint",
   "displayName": "MCP Bridge",
   "description": "Turns every VS Code window into an MCP server so windows (and external agents) can interact with each other's workspaces.",
   "version": "0.2.0",
