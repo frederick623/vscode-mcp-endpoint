@@ -1,6 +1,6 @@
 {
   "name": "vscode-mcp-endpoint",
-  "displayName": "MCP Bridge Endpoint",
+  "displayName": "VSCode MCP Endpoint",
   "description": "Turns every VS Code window into an MCP server so windows (and external agents) can interact with each other's workspaces.",
   "version": "0.2.0",
   "publisher": "frederick623",
@@ -21,7 +21,7 @@
   ],
   "main": "./out/extension.js",
   "bin": {
-    "vscode-mcp-bridge": "./out/stdioProxy.js"
+    "vscode-mcp-endpoint": "./out/stdioProxy.js"
   },
   "extensionKind": [
     "workspace"
@@ -34,72 +34,72 @@
       "supported": "limited",
       "description": "Tools that write, run commands, start agent tasks or read Outlook/Teams cannot be enabled, and the window role cannot be set, from the settings of an untrusted workspace.",
       "restrictedConfigurations": [
-        "mcpBridge.enableWriteTools",
-        "mcpBridge.enableTerminalTool",
-        "mcpBridge.enableCommandTool",
-        "mcpBridge.enableAgentTasks",
-        "mcpBridge.enableDesktopAppTools",
-        "mcpBridge.role",
-        "mcpBridge.roleDescription"
+        "mcpEndpoint.enableWriteTools",
+        "mcpEndpoint.enableTerminalTool",
+        "mcpEndpoint.enableCommandTool",
+        "mcpEndpoint.enableAgentTasks",
+        "mcpEndpoint.enableDesktopAppTools",
+        "mcpEndpoint.role",
+        "mcpEndpoint.roleDescription"
       ]
     }
   },
   "contributes": {
     "commands": [
       {
-        "command": "mcpBridge.setRole",
+        "command": "mcpEndpoint.setRole",
         "title": "Set Window Role",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpBridge.detectRole",
+        "command": "mcpEndpoint.detectRole",
         "title": "Detect Window Role",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpBridge.copyConfig",
+        "command": "mcpEndpoint.copyConfig",
         "title": "Copy Connection Config",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpBridge.showInstances",
+        "command": "mcpEndpoint.showInstances",
         "title": "Show Running Instances",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpBridge.restart",
+        "command": "mcpEndpoint.restart",
         "title": "Restart Server",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpBridge.showLog",
+        "command": "mcpEndpoint.showLog",
         "title": "Show Log",
-        "category": "MCP Bridge"
+        "category": "VSCode MCP Endpoint"
       }
     ],
     "mcpServerDefinitionProviders": [
       {
-        "id": "mcpBridge.peers",
-        "label": "Other VS Code Windows (MCP Bridge)"
+        "id": "mcpEndpoint.peers",
+        "label": "Other VS Code Windows (VSCode MCP Endpoint)"
       }
     ],
     "chatInstructions": [
       {
-        "path": "./chat/mcp-bridge.instructions.md",
-        "when": "config.mcpBridge.exposePeersToChat"
+        "path": "./chat/mcp-endpoint.instructions.md",
+        "when": "config.mcpEndpoint.exposePeersToChat"
       }
     ],
     "languageModelTools": [
       {
-        "name": "mcpBridge_listInstances",
+        "name": "mcpEndpoint_listInstances",
         "toolReferenceName": "listInstances",
         "displayName": "List VS Code Windows",
-        "userDescription": "Lists the running VS Code windows (MCP Bridge) with their role and workspace folders.",
-        "modelDescription": "Lists every running VS Code window (also called instance, workspace or MCP instance) on this machine, including this one (marked isSelf), with its id, name, workspace folders and, when set, its role (e.g. frontend, backend, prod-logs) and role description. In a remote (SSH, WSL, container) window the windows of the local machine are included too, marked relayed. Call it whenever the user mentions another VS Code window, instance, workspace, project or 'MCP instance' by name that is not one of your tool groups, before saying it cannot be found: those windows are not separate MCP tool groups. Then use mcpBridge_callInstance to work in them.",
+        "userDescription": "Lists the running VS Code windows (VSCode MCP Endpoint) with their role and workspace folders.",
+        "modelDescription": "Lists every running VS Code window (also called instance, workspace or MCP instance) on this machine, including this one (marked isSelf), with its id, name, workspace folders and, when set, its role (e.g. frontend, backend, prod-logs) and role description. In a remote (SSH, WSL, container) window the windows of the local machine are included too, marked relayed. Call it whenever the user mentions another VS Code window, instance, workspace, project or 'MCP instance' by name that is not one of your tool groups, before saying it cannot be found: those windows are not separate MCP tool groups. Then use mcpEndpoint_callInstance to work in them.",
         "canBeReferencedInPrompt": true,
         "icon": "$(window)",
         "tags": [
-          "mcpBridge"
+          "mcpEndpoint"
         ],
         "inputSchema": {
           "type": "object",
@@ -107,22 +107,22 @@
         }
       },
       {
-        "name": "mcpBridge_callInstance",
+        "name": "mcpEndpoint_callInstance",
         "toolReferenceName": "callInstance",
         "displayName": "Call Another VS Code Window",
         "userDescription": "Runs a tool (read_file, search_text, get_diagnostics, ...) in another running VS Code window.",
-        "modelDescription": "Runs a tool in another running VS Code window and returns its result. Every window offers tools such as read_file, list_files, search_text, get_diagnostics, get_editor_state, workspace_symbols and find_references; call it with only \"instance\" to list the tools that window offers (not needed for the ones above). To keep round trips few, pass \"calls\" instead of \"tool\" to run several independent tools there in parallel in one call (e.g. a few search_text and read_file). Read-only tools run without asking the user. To hand a whole job to that window's own agent, run its start_agent_task tool and then its get_agent_tasks tool with waitSeconds. Use mcpBridge_listInstances first to find the windows.",
+        "modelDescription": "Runs a tool in another running VS Code window and returns its result. Every window offers tools such as read_file, list_files, search_text, get_diagnostics, get_editor_state, workspace_symbols and find_references; call it with only \"instance\" to list the tools that window offers (not needed for the ones above). To keep round trips few, pass \"calls\" instead of \"tool\" to run several independent tools there in parallel in one call (e.g. a few search_text and read_file). Read-only tools run without asking the user. To hand a whole job to that window's own agent, run its start_agent_task tool and then its get_agent_tasks tool with waitSeconds. Use mcpEndpoint_listInstances first to find the windows.",
         "canBeReferencedInPrompt": true,
         "icon": "$(remote)",
         "tags": [
-          "mcpBridge"
+          "mcpEndpoint"
         ],
         "inputSchema": {
           "type": "object",
           "properties": {
             "instance": {
               "type": "string",
-              "description": "Target window: id, workspace name, role, or workspace folder path (see mcpBridge_listInstances)."
+              "description": "Target window: id, workspace name, role, or workspace folder path (see mcpEndpoint_listInstances)."
             },
             "tool": {
               "type": "string",
@@ -158,56 +158,56 @@
       }
     ],
     "configuration": {
-      "title": "MCP Bridge",
+      "title": "VSCode MCP Endpoint",
       "properties": {
-        "mcpBridge.port": {
+        "mcpEndpoint.port": {
           "type": "integer",
           "default": 0,
           "minimum": 0,
           "maximum": 65535,
           "description": "Port for this window's MCP server. 0 picks a free port. If the port is busy a free one is used instead."
         },
-        "mcpBridge.exposePeersToChat": {
+        "mcpEndpoint.exposePeersToChat": {
           "type": "boolean",
           "default": true,
-          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's other coordination tools (report_task_result, Outlook/Teams tools), when enabled, are offered as the \"MCP Bridge: coordination\" MCP server."
+          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's other coordination tools (report_task_result, Outlook/Teams tools), when enabled, are offered as the \"VSCode MCP Endpoint: coordination\" MCP server."
         },
-        "mcpBridge.enableWriteTools": {
+        "mcpEndpoint.enableWriteTools": {
           "type": "boolean",
           "default": true,
           "description": "Expose tools that modify files (write_file, edit_file)."
         },
-        "mcpBridge.enableTerminalTool": {
+        "mcpEndpoint.enableTerminalTool": {
           "type": "boolean",
           "default": false,
           "description": "Expose run_terminal_command, which lets MCP clients run shell commands in this window's integrated terminal."
         },
-        "mcpBridge.enableCommandTool": {
+        "mcpEndpoint.enableCommandTool": {
           "type": "boolean",
           "default": false,
           "description": "Expose execute_vscode_command, which lets MCP clients run arbitrary VS Code commands in this window."
         },
-        "mcpBridge.role": {
+        "mcpEndpoint.role": {
           "type": "string",
           "default": "",
           "description": "Short role of this window that other windows and agents can address it by, e.g. \"frontend\", \"backend\" or \"prod-logs\". Usually set per workspace. When empty, the role detected by the language model is used."
         },
-        "mcpBridge.roleDescription": {
+        "mcpEndpoint.roleDescription": {
           "type": "string",
           "default": "",
           "description": "What this window is for and what an agent can find or do here. Shown to other windows next to the role."
         },
-        "mcpBridge.autoDetectRole": {
+        "mcpEndpoint.autoDetectRole": {
           "type": "boolean",
           "default": true,
           "description": "When no role is set, ask your language model (e.g. GitHub Copilot) once per workspace to deduce it. This sends the top-level file listing and excerpts of README and manifest files to the model."
         },
-        "mcpBridge.enableAgentTasks": {
+        "mcpEndpoint.enableAgentTasks": {
           "type": "boolean",
           "default": false,
           "description": "Expose start_agent_task, which lets other windows and MCP clients start this window's chat agent with a prompt of their choosing, plus get_agent_tasks and report_task_result to collect the result."
         },
-        "mcpBridge.enableDesktopAppTools": {
+        "mcpEndpoint.enableDesktopAppTools": {
           "type": "boolean",
           "default": false,
           "description": "Windows only. Expose search_outlook, read_outlook_message and read_teams_window, which read the classic Outlook and Teams running on this computer through PowerShell."
@@ -221,7 +221,7 @@
     "test": "npm run compile && node --test out/test/",
     "vscode:prepublish": "npm run compile",
     "package": "npm run package:relay && vsce package --no-dependencies",
-    "package:relay": "npm --prefix relay run package -- -o ../out/mcp-bridge-relay.vsix"
+    "package:relay": "npm --prefix relay run package -- -o ../out/mcp-endpoint-relay.vsix"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -231,6 +231,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/frederick623/vscode-mcp-bridge.git"
+    "url": "https://github.com/frederick623/vscode-mcp-endpoint.git"
   }
 }

@@ -1,7 +1,7 @@
 {
-  "name": "vscode-mcp-bridge-relay",
-  "displayName": "MCP Bridge Relay",
-  "description": "Local companion of MCP Bridge for remote (SSH, WSL, container) windows: lists them next to your local windows and lets them reach the local ones.",
+  "name": "vscode-mcp-endpoint-relay",
+  "displayName": "VSCode MCP Endpoint Relay",
+  "description": "Local companion of VSCode MCP Endpoint for remote (SSH, WSL, container) windows: lists them next to your local windows and lets them reach the local ones.",
   "version": "0.1.0",
   "publisher": "frederick623",
   "license": "GPL-3.0-only",
@@ -16,10 +16,10 @@
     "ui"
   ],
   "activationEvents": [
-    "onCommand:mcpBridgeRelay.publish",
-    "onCommand:mcpBridgeRelay.unpublish",
-    "onCommand:mcpBridgeRelay.list",
-    "onCommand:mcpBridgeRelay.rpc"
+    "onCommand:mcpEndpointRelay.publish",
+    "onCommand:mcpEndpointRelay.unpublish",
+    "onCommand:mcpEndpointRelay.list",
+    "onCommand:mcpEndpointRelay.rpc"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -34,6 +34,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/frederick623/vscode-mcp-bridge.git"
+    "url": "https://github.com/frederick623/vscode-mcp-endpoint.git"
   }
 }

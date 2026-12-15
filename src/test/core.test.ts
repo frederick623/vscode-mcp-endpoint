@@ -22,7 +22,7 @@ const tools: ToolDefinition[] = [
   { name: 'raw', description: 'raw', inputSchema: { type: 'object', properties: {} }, handler: async () => new RawToolResult({ content: [{ type: 'text', text: 'as-is' }], isError: true }) },
 ];
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-bridge-test-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-endpoint-test-'));
 const registry = new Registry(dir);
 const server = new McpHttpServer({ name: 'test', version: '1.0.0', token: 'secret', getTools: (scope) => (scope === 'hub' ? tools.filter((t) => t.name === 'echo') : tools) });
 let me: InstanceRecord;
@@ -126,7 +126,7 @@ test('resolveInstance matches id, name, folder and nested paths, and reports amb
   assert.throws(() => resolveInstance([d, { ...d, id: 'eeee5555' }], 'prod-logs'), /role Prod-Logs/);
   assert.throws(() => resolveInstance([a, b, c], 'api'), /matches several/);
   assert.throws(() => resolveInstance([a, b], 'web'), /No VS Code window matches "web"\. Running: app/);
-  assert.throws(() => resolveInstance([], 'web'), /No VS Code window with MCP Bridge is running/);
+  assert.throws(() => resolveInstance([], 'web'), /No VS Code window with VSCode MCP Endpoint is running/);
 });
 
 test('peer client and stdio proxy reach the instance through the registry', async () => {

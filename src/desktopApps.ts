@@ -11,7 +11,7 @@ function Limit([string]$text, [int]$max) {
   return $text
 }
 try {
-  $a = $env:MCP_BRIDGE_ARGS | ConvertFrom-Json
+  $a = $env:MCP_ENDPOINT_ARGS | ConvertFrom-Json
 `;
 
 const EPILOGUE = String.raw`
@@ -151,7 +151,7 @@ export function runPowerShell(script: string, args: Record<string, unknown>, tim
     const child = spawn(
       exe,
       ['-NoProfile', '-NonInteractive', '-NoLogo', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
-      { env: { ...process.env, MCP_BRIDGE_ARGS: JSON.stringify(args) }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+      { env: { ...process.env, MCP_ENDPOINT_ARGS: JSON.stringify(args) }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     let stdout = '';
     let stderr = '';

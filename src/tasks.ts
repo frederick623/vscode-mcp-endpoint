@@ -66,7 +66,7 @@ export class TaskStore {
 
 export function taskPrompt(task: AgentTask, hubLabel: string): string {
   return (
-    `[MCP Bridge task ${task.id}${task.requester ? ` requested by ${task.requester}` : ''}]\n\n${task.task}\n\n` +
+    `[VSCode MCP Endpoint task ${task.id}${task.requester ? ` requested by ${task.requester}` : ''}]\n\n${task.task}\n\n` +
     `When you have finished, or cannot proceed, call the report_task_result tool of the "${hubLabel}" MCP server with ` +
     `taskId "${task.id}", a status (done or failed) and a summary of what you found and changed. The requester only sees that summary.`
   );

@@ -58,7 +58,7 @@ export async function detectRole(model: vscode.LanguageModelChat, takenRoles: st
   try {
     const response = await model.sendRequest(
       [vscode.LanguageModelChatMessage.User(buildRolePrompt(folders, takenRoles))],
-      { justification: 'MCP Bridge summarises this workspace so other windows know what it is for.' },
+      { justification: 'VSCode MCP Endpoint summarises this workspace so other windows know what it is for.' },
       cancel.token,
     );
     let reply = '';

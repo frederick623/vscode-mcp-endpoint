@@ -3,7 +3,7 @@ import { postRpc } from '../../src/peerClient';
 import { InstanceRecord, Registry, toPublic } from '../../src/registry';
 
 /**
- * Local half of MCP Bridge for remote (SSH, WSL, container) windows. Runs in the window's local extension
+ * Local half of VSCode MCP Endpoint for remote (SSH, WSL, container) windows. Runs in the window's local extension
  * host, so it sees the same registry as the local windows. The remote half calls its commands to list
  * itself there (behind a port VS Code forwards) and to reach the local windows.
  */
@@ -48,7 +48,7 @@ function checkRecord(value: unknown): InstanceRecord {
 export function activate(context: vscode.ExtensionContext): void {
   const reg = (registry = new Registry());
   context.subscriptions.push(
-    vscode.commands.registerCommand('mcpBridgeRelay.publish', (value: unknown) => {
+    vscode.commands.registerCommand('mcpEndpointRelay.publish', (value: unknown) => {
       const record = checkRecord(value);
       if (!published.has(record.id) && reg.list().some((i) => i.id === record.id)) {
         throw new Error(`Instance id ${record.id} belongs to another window.`);
@@ -56,13 +56,13 @@ export function activate(context: vscode.ExtensionContext): void {
       reg.write(record);
       published.add(record.id);
     }),
-    vscode.commands.registerCommand('mcpBridgeRelay.unpublish', (value: unknown) => {
+    vscode.commands.registerCommand('mcpEndpointRelay.unpublish', (value: unknown) => {
       const id = checkId(value);
       if (!published.delete(id)) return;
       reg.remove(id);
     }),
-    vscode.commands.registerCommand('mcpBridgeRelay.list', () => reg.list().map((i) => toPublic(i))),
-    vscode.commands.registerCommand('mcpBridgeRelay.rpc', (value: unknown, message: unknown, timeoutMs?: number) => {
+    vscode.commands.registerCommand('mcpEndpointRelay.list', () => reg.list().map((i) => toPublic(i))),
+    vscode.commands.registerCommand('mcpEndpointRelay.rpc', (value: unknown, message: unknown, timeoutMs?: number) => {
       const id = checkId(value);
       const target = reg.list().find((i) => i.id === id);
       if (!target) throw new Error(`VS Code window ${id} is no longer running.`);

@@ -13,14 +13,14 @@ export interface InstanceRecord {
   /** What the window is for, e.g. "backend" or "prod-logs"; set by its user. */
   role?: string;
   roleDescription?: string;
-  /** Window on the local machine of a remote window, reached through MCP Bridge Relay rather than over HTTP. */
+  /** Window on the local machine of a remote window, reached through VSCode MCP Endpoint Relay rather than over HTTP. */
   relayed?: boolean;
 }
 
 export type PublicInstance = Omit<InstanceRecord, 'token' | 'pid'> & { isSelf?: boolean };
 
 export function defaultRegistryDir(): string {
-  return process.env.VSCODE_MCP_BRIDGE_DIR || path.join(os.homedir(), '.vscode-mcp-bridge', 'instances');
+  return process.env.VSCODE_MCP_ENDPOINT_DIR || path.join(os.homedir(), '.vscode-mcp-endpoint', 'instances');
 }
 
 export function instanceUrl(instance: Pick<InstanceRecord, 'port'>): string {
@@ -168,7 +168,7 @@ export function resolveInstance(instances: InstanceRecord[], query: string): Ins
   throw new Error(
     instances.length
       ? `No VS Code window matches "${query}". Running: ${describe(instances)}.`
-      : 'No VS Code window with MCP Bridge is running.',
+      : 'No VS Code window with VSCode MCP Endpoint is running.',
   );
 }
 
