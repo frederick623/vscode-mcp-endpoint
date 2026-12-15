@@ -2,7 +2,7 @@
   "name": "vscode-mcp-endpoint",
   "displayName": "VSCode MCP Endpoint",
   "description": "Turns every VS Code window into an MCP server so windows (and external agents) can interact with each other's workspaces.",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "publisher": "frederick623",
   "license": "GPL-3.0-only",
   "icon": "images/icon.png",
