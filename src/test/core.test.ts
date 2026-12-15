@@ -9,7 +9,6 @@ import { InstanceRecord, Registry, resolveInstance } from '../registry';
 import { relay } from '../stdioProxy';
 import { filterLines } from '../desktopApps';
 import { taskPrompt, TaskStore } from '../tasks';
-import { buildRolePrompt, isHintFile, parseRoleReply } from '../role';
 
 const tools: ToolDefinition[] = [
   {
@@ -162,22 +161,4 @@ test('filterLines keeps matches with context and marks gaps', () => {
   assert.deepEqual(filterLines(lines, ' login ', 1), ['b', 'Login FAILS', 'd', '…', 'g', 'login again', 'i']);
   assert.deepEqual(filterLines(lines, ''), lines);
   assert.deepEqual(filterLines(lines, 'zzz'), []);
-});
-
-test('role replies are reduced to a safe label and one-line description', () => {
-  assert.deepEqual(parseRoleReply('Sure!\n```json\n{"role": "Prod Logs!", "description": "Nginx  logs.\\nRead only."}\n```'), { role: 'prod-logs', description: 'Nginx logs. Read only.' });
-  assert.equal(parseRoleReply('{"role": "x".repeat'), undefined);
-  assert.equal(parseRoleReply('{"role": "!!!"}'), undefined);
-  assert.equal(parseRoleReply('no json here'), undefined);
-  assert.equal(parseRoleReply(JSON.stringify({ role: 'a'.repeat(31) + '-bcd', description: 'd'.repeat(400) }))!.role, 'a'.repeat(31));
-  assert.equal(parseRoleReply(JSON.stringify({ role: 'api', description: 'd'.repeat(400) }))!.description.length, 300);
-});
-
-test('role prompt carries the workspace summary and the roles already taken', () => {
-  const folder = { name: 'shop', entries: ['src/', 'pom.xml'], extensions: [['.java', 40]] as [string, number][], files: [{ name: 'pom.xml', excerpt: '<artifactId>orders</artifactId>' }] };
-  const prompt = buildRolePrompt([folder], ['frontend']);
-  assert.match(prompt, /choose a different one: frontend\./);
-  assert.match(prompt, /Top-level entries: src\/, pom\.xml\nFile types: \.java ×40\n--- pom\.xml \(excerpt\) ---\n<artifactId>orders/);
-  assert.doesNotMatch(buildRolePrompt([folder], []), /already use|\n\n\n/);
-  assert.deepEqual(['README.md', 'Dockerfile', 'App.csproj', 'index.ts', 'readme-notes'].map(isHintFile), [true, true, true, false, false]);
 });

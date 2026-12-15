@@ -52,11 +52,6 @@
         "category": "VSCode MCP Endpoint"
       },
       {
-        "command": "mcpEndpoint.detectRole",
-        "title": "Detect Window Role",
-        "category": "VSCode MCP Endpoint"
-      },
-      {
         "command": "mcpEndpoint.copyConfig",
         "title": "Copy Connection Config",
         "category": "VSCode MCP Endpoint"
@@ -190,17 +185,12 @@
         "mcpEndpoint.role": {
           "type": "string",
           "default": "",
-          "description": "Short role of this window that other windows and agents can address it by, e.g. \"frontend\", \"backend\" or \"prod-logs\". Usually set per workspace. When empty, the role detected by the language model is used."
+          "description": "Short role of this window that other windows and agents can address it by, e.g. \"frontend\", \"backend\" or \"prod-logs\". Usually set per workspace. Optional: every window can also be addressed by its workspace name."
         },
         "mcpEndpoint.roleDescription": {
           "type": "string",
           "default": "",
           "description": "What this window is for and what an agent can find or do here. Shown to other windows next to the role."
-        },
-        "mcpEndpoint.autoDetectRole": {
-          "type": "boolean",
-          "default": true,
-          "description": "When no role is set, ask your language model (e.g. GitHub Copilot) once per workspace to deduce it. This sends the top-level file listing and excerpts of README and manifest files to the model."
         },
         "mcpEndpoint.enableAgentTasks": {
           "type": "boolean",

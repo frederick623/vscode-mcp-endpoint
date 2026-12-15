@@ -4,12 +4,8 @@ import { McpHttpServer, toToolResult, validateArgs } from './mcpServer';
 import { READ_ONLY_TOOLS, type Relay } from './peerClient';
 import { InstanceRecord, PublicInstance, Registry, instanceUrl } from './registry';
 import type { WindowRole } from './role';
-import { detectRole, pickModel } from './roleDetector';
 import { TaskStore } from './tasks';
 import { CHAT_TOOLS, createTools, HUB_LABEL, HUB_TOOLS } from './tools';
-
-const AUTO_ROLE_KEY = 'detectedRole';
-const OFFERED_KEY = 'roleDetectionOffered';
 
 /** Commands of VSCode MCP Endpoint Relay, the companion extension that runs on the local machine of remote windows. */
 const RELAY_PUBLISH = 'mcpEndpointRelay.publish';
@@ -57,14 +53,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const peersChanged = new vscode.EventEmitter<void>();
   context.subscriptions.push(log, status, peersChanged);
 
-  /** The role the user set, or else the one the language model deduced for this workspace. */
+  /** The optional role the user set; windows are otherwise addressed by their workspace name. */
   const currentRole = (): WindowRole => {
     const config = vscode.workspace.getConfiguration('mcpEndpoint');
-    const role = config.get<string>('role', '').trim();
-    const description = config.get<string>('roleDescription', '').trim();
-    if (role) return { role, description };
-    const detected = context.workspaceState.get<WindowRole>(AUTO_ROLE_KEY);
-    return { role: detected?.role ?? '', description: description || detected?.description || '' };
+    return { role: config.get<string>('role', '').trim(), description: config.get<string>('roleDescription', '').trim() };
   };
 
   const publish = (port: number) => {
@@ -194,41 +186,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     peersChanged.fire();
   };
 
-  let detecting = false;
-  const runDetection = async (model: vscode.LanguageModelChat): Promise<WindowRole> => {
-    const taken = peers().flatMap((p) => (p.role ? [p.role] : []));
-    const detected = await detectRole(model, taken);
-    await context.workspaceState.update(AUTO_ROLE_KEY, detected);
-    if (self) publish(self.port);
-    refresh();
-    log.info(`Detected role "${detected.role}" with ${model.name}: ${detected.description}`);
-    return detected;
-  };
-
-  /** Deduces the role once per workspace when the user has not set one. Never prompts for model access by itself. */
-  const autoDetect = async () => {
-    const config = vscode.workspace.getConfiguration('mcpEndpoint');
-    if (detecting || !config.get<boolean>('autoDetectRole', true) || config.get<string>('role', '').trim()) return;
-    if (!vscode.workspace.isTrusted || !vscode.workspace.workspaceFolders?.length || context.workspaceState.get(AUTO_ROLE_KEY)) return;
-    detecting = true;
-    try {
-      const model = await pickModel();
-      if (!model) return;
-      if (context.languageModelAccessInformation.canSendRequest(model)) {
-        await runDetection(model);
-      } else if (!context.globalState.get(OFFERED_KEY)) {
-        await context.globalState.update(OFFERED_KEY, true);
-        void vscode.window
-          .showInformationMessage('VSCode MCP Endpoint can ask your language model what each window is for, so other windows can pick the right one.', 'Detect role')
-          .then((choice) => choice && vscode.commands.executeCommand('mcpEndpoint.detectRole'));
-      }
-    } catch (err) {
-      log.warn(`Could not detect the role of this window: ${(err as Error).message}`);
-    } finally {
-      detecting = false;
-    }
-  };
-
   try {
     await start();
   } catch (err) {
@@ -249,28 +206,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (self) publish(self.port);
         refresh();
       }
-      if (e.affectsConfiguration('mcpEndpoint.role') || e.affectsConfiguration('mcpEndpoint.autoDetectRole')) void autoDetect();
       if (e.affectsConfiguration('mcpEndpoint')) peersChanged.fire();
     }),
     vscode.commands.registerCommand('mcpEndpoint.restart', () => start()),
     vscode.commands.registerCommand('mcpEndpoint.showLog', () => log.show()),
-    vscode.commands.registerCommand('mcpEndpoint.detectRole', async () => {
-      try {
-        const detected = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'VSCode MCP Endpoint: working out the role of this window…' }, async () => {
-          const model = await pickModel();
-          if (!model) throw new Error('no language model is available. Install and sign in to GitHub Copilot Chat.');
-          return runDetection(model);
-        });
-        const overridden = vscode.workspace.getConfiguration('mcpEndpoint').get<string>('role', '').trim();
-        const choice = await vscode.window.showInformationMessage(
-          `VSCode MCP Endpoint role: ${detected.role} — ${detected.description}` + (overridden ? ` (the mcpEndpoint.role setting "${overridden}" still takes precedence)` : ''),
-          'Edit…',
-        );
-        if (choice) await vscode.commands.executeCommand('mcpEndpoint.setRole');
-      } catch (err) {
-        void vscode.window.showErrorMessage(`VSCode MCP Endpoint could not detect the role: ${(err as Error).message}`);
-      }
-    }),
     vscode.commands.registerCommand('mcpEndpoint.setRole', async () => {
       const config = vscode.workspace.getConfiguration('mcpEndpoint');
       const role = await vscode.window.showInputBox({
@@ -296,7 +235,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         ...peers().map((p) => ({ label: `$(window) ${p.name}`, description: `${p.role ? `${p.role} · ` : ''}id ${p.id} · port ${p.port}`, detail: p.workspaceFolders.join(', ') })),
         { label: '', kind: vscode.QuickPickItemKind.Separator },
         { label: '$(tag) Set the role of this window…', action: 'mcpEndpoint.setRole' },
-        { label: '$(sparkle) Detect the role of this window with the language model', action: 'mcpEndpoint.detectRole' },
         { label: '$(copy) Copy connection config for this window…', action: 'mcpEndpoint.copyConfig' },
         { label: '$(output) Show log', action: 'mcpEndpoint.showLog' },
       ];
@@ -375,11 +313,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       );
     }
   }
-
-  // Copilot usually registers its models after this extension has started.
-  if (typeof vscode.lm?.onDidChangeChatModels === 'function') context.subscriptions.push(vscode.lm.onDidChangeChatModels(() => void autoDetect()));
-  context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void autoDetect()));
-  void autoDetect();
 
   // Makes the other windows show up as MCP servers in this window's chat/agent mode.
   if (typeof vscode.lm?.registerMcpServerDefinitionProvider === 'function') {
