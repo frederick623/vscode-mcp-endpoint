@@ -34,39 +34,3 @@ In the window you want to connect to, run **VSCode MCP Endpoint: Copy Connection
 | --- | --- |
 | **stdio proxy** | Recommended for clients that can launch a command. Run the generated `node .../out/stdioProxy.js` command on the machine with the window's registry. A `--workspace` selector survives window restarts. For an SSH window reached through the relay, use the proxy from a local installation. |
 | **HTTP** | Use the copied `http://127.0.0.1:<port>/mcp` URL and `Authorization: Bearer <token>` header. Copy fresh config after reopening the window; `mcpEndpoint.port` can request a fixed port but does not fix the token. |
-
-## HTTP API
-
-The endpoint accepts JSON-RPC 2.0 over Streamable HTTP: `POST /mcp` with a bearer token. It is stateless and returns JSON, not an SSE stream. Use `tools/list` for tool names and `inputSchema`, and `tools/call` with `params.name` and an `arguments` object.
-
-The following shell example uses the **HTTP** config of the entry window. Replace `PORT` and `TOKEN` with the copied values without sharing the token.
-
-```sh
-MCP_URL='http://127.0.0.1:PORT/mcp'
-MCP_TOKEN='TOKEN'
-
-mcp() {
-  curl -sS "$MCP_URL" \
-    -H "Authorization: Bearer $MCP_TOKEN" \
-    -H 'Content-Type: application/json' \
-    -H 'Accept: application/json, text/event-stream' \
-    --data "$1"
-  printf '\n'
-}
-
-# Initialize and discover tools on the connected window.
-mcp '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
-mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-mcp '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-
-# Read a file in the connected window.
-mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"README.md"}}}'
-
-# Find peer windows, then call a tool in the backend window (local or SSH).
-mcp '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_instances","arguments":{}}}'
-mcp '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"call_instance","arguments":{"instance":"backend","tool":"get_diagnostics","arguments":{}}}}'
-```
-
-- **Targeting:** `call_instance.instance` accepts a role, ID, workspace name, or workspace folder path. Pass only `instance` to list the target's tool names and descriptions. Use `calls: [{"tool":"get_diagnostics"},{"tool":"read_file","arguments":{"path":"README.md"}}]` instead of `tool` and `arguments` to run up to 20 independent calls in parallel. Results are returned in input order; chaining `call_instance` is not supported.
-- **Results:** Tool output is in `result.content`, typically as text. `list_instances` returns a JSON array encoded in that text. Check both the JSON-RPC `error` field and `result.isError`; in a `calls` batch, failures are marked in each entry's text. An accepted notification returns `202` with no body; a missing or invalid token returns `401`.
-- **Tool access:** File paths are relative to the target workspace unless absolute, and must stay inside it. Write tools are on by default; terminal commands, VS Code commands, agent tasks, and Windows Outlook/Teams tools are opt-in. The bearer token grants access to the window's enabled tools, so keep it private and keep the listener on loopback.
