@@ -77,6 +77,16 @@ export interface BatchCall {
   arguments: Record<string, unknown>;
 }
 
+/**
+ * Agents sometimes nest "calls" inside "arguments" (often next to a stray "tool"); treat that as a batch
+ * instead of forwarding the whole object to that tool.
+ */
+export function liftNestedCalls(args: Record<string, unknown>): Record<string, unknown> {
+  const inner = args.arguments as Record<string, unknown> | undefined;
+  if (args.calls !== undefined || !inner || typeof inner !== 'object' || !Array.isArray(inner.calls)) return args;
+  return { instance: args.instance, calls: inner.calls };
+}
+
 /** Validates the "calls" argument of call_instance. */
 export function batchCalls(value: unknown): BatchCall[] {
   if (!Array.isArray(value) || !value.length) throw new Error('calls must be a non-empty array of {"tool", "arguments"} objects.');

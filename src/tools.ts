@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { filterLines, READ_OUTLOOK_SCRIPT, READ_TEAMS_SCRIPT, runPowerShell, SEARCH_OUTLOOK_SCRIPT } from './desktopApps';
 import { RawToolResult, ToolDefinition } from './mcpServer';
-import { batchCalls, callTool, listTools, MAX_BATCH_CALLS, Post, postRpc, Relay, resultText } from './peerClient';
+import { batchCalls, callTool, liftNestedCalls, listTools, MAX_BATCH_CALLS, Post, postRpc, Relay, resultText } from './peerClient';
 import { InstanceRecord, Registry, resolveInstance, toPublic } from './registry';
 import { taskPrompt, TaskStore } from './tasks';
 
@@ -276,7 +276,8 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
         required: ['instance'],
       },
       annotations: { openWorldHint: false },
-      handler: async (args) => {
+      handler: async (input) => {
+        const args = liftNestedCalls(input);
         const target = resolveInstance(await instances(), String(args.instance));
         if (args.calls !== undefined) {
           if (args.tool) throw new Error('Pass either "tool" or "calls", not both.');

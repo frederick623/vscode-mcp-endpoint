@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { after, before, test } from 'node:test';
 import { McpHttpServer, RawToolResult, ToolDefinition } from '../mcpServer';
-import { batchCalls, callTool } from '../peerClient';
+import { batchCalls, callTool, liftNestedCalls } from '../peerClient';
 import { InstanceRecord, Registry, resolveInstance } from '../registry';
 import { relay } from '../stdioProxy';
 import { filterLines } from '../desktopApps';
@@ -103,6 +103,15 @@ test('batchCalls validates the calls argument of call_instance', () => {
   assert.throws(() => batchCalls([{ arguments: {} }]), /calls\[0\] has no tool/);
   assert.throws(() => batchCalls([{ tool: 'call_instance' }]), /cannot be chained/);
   assert.throws(() => batchCalls([{ tool: 'read_file', arguments: [1] }]), /must be an object/);
+});
+
+test('liftNestedCalls turns calls nested in arguments into a batch', () => {
+  const calls = [{ tool: 'read_file', arguments: { path: 'a' } }];
+  assert.deepEqual(liftNestedCalls({ instance: 'x', tool: 'search_text', query: 'q', arguments: { calls } }), { instance: 'x', calls });
+  const plain = { instance: 'x', tool: 'search_text', arguments: { query: 'q' } };
+  assert.equal(liftNestedCalls(plain), plain);
+  const batch = { instance: 'x', calls, arguments: { calls: [] } };
+  assert.equal(liftNestedCalls(batch), batch);
 });
 
 test('registry lists live instances and prunes entries of dead processes', () => {

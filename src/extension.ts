@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 import * as vscode from 'vscode';
 import { McpHttpServer, toToolResult, validateArgs } from './mcpServer';
-import { READ_ONLY_TOOLS, type Relay } from './peerClient';
+import { liftNestedCalls, READ_ONLY_TOOLS, type Relay } from './peerClient';
 import { InstanceRecord, PublicInstance, Registry, instanceUrl } from './registry';
 import type { WindowRole } from './role';
 import { TaskStore } from './tasks';
@@ -289,8 +289,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       context.subscriptions.push(
         vscode.lm.registerTool<Record<string, unknown>>(chatName, {
           invoke: (options) => runChatTool(mcpName, options.input),
-          prepareInvocation: ({ input }) => {
+          prepareInvocation: ({ input: raw }) => {
             if (mcpName !== 'call_instance') return { invocationMessage: 'Listing the running VS Code windows' };
+            const input = liftNestedCalls(raw ?? {});
             const target = String(input.instance);
             if (!input.tool && input.calls === undefined) return { invocationMessage: `Listing the tools of VS Code window "${target}"` };
             const calls: { tool?: unknown; arguments?: unknown }[] = Array.isArray(input.calls) ? input.calls : [{ tool: input.tool, arguments: input.arguments }];
