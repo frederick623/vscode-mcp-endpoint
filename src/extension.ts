@@ -7,13 +7,13 @@ import type { WindowRole } from './role';
 import { TaskStore } from './tasks';
 import { CHAT_TOOLS, createTools, HUB_LABEL, HUB_TOOLS } from './tools';
 
-/** Commands of VSCode MCP Endpoint Relay, the companion extension that runs on the local machine of remote windows. */
+/** Commands of VSCode MCP Instance Relay, the companion extension that runs on the local machine of remote windows. */
 const RELAY_PUBLISH = 'mcpEndpointRelay.publish';
 const RELAY_UNPUBLISH = 'mcpEndpointRelay.unpublish';
 const RELAY_LIST = 'mcpEndpointRelay.list';
 const RELAY_RPC = 'mcpEndpointRelay.rpc';
 /** The relay's VSIX, shipped inside this extension so remote windows can install it on the local machine. */
-const RELAY_VSIX = 'out/mcp-endpoint-relay.vsix';
+const RELAY_VSIX = 'out/mcp-instance-relay.vsix';
 const RELAY_DECLINED_KEY = 'relayInstallDeclined';
 
 let registry: Registry | undefined;
@@ -40,7 +40,7 @@ function peerLabels(list: InstanceRecord[]): Map<string, string> {
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  const log = vscode.window.createOutputChannel('VSCode MCP Endpoint', { log: true });
+  const log = vscode.window.createOutputChannel('VSCode MCP Instance', { log: true });
   const version: string = context.extension.packageJSON.version;
   const reg = (registry = new Registry());
   const id = randomBytes(4).toString('hex');
@@ -71,7 +71,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
 
   // A remote (SSH, WSL, container) window runs on another machine than the windows of the user's desktop.
-  // VSCode MCP Endpoint Relay, installed on the desktop, lists it there behind a forwarded port and reaches the
+  // VSCode MCP Instance Relay, installed on the desktop, lists it there behind a forwarded port and reaches the
   // desktop windows for it.
   const remote = !!vscode.env.remoteName;
   let forwarded: { port: number; localPort: number } | undefined;
@@ -103,7 +103,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (message.includes(RELAY_PUBLISH) && /not found/i.test(message)) void offerRelay();
         if (relayProblemLogged) return;
         relayProblemLogged = true;
-        log.info(`This remote window is not listed on the local machine (${message}). Install VSCode MCP Endpoint Relay locally to connect it with your local windows.`);
+        log.info(`This remote window is not listed on the local machine (${message}). Install VSCode MCP Instance Relay locally to connect it with your local windows.`);
       }
     }));
   };
@@ -112,7 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (relayOffered || context.globalState.get(RELAY_DECLINED_KEY)) return;
     relayOffered = true;
     const choice = await vscode.window.showInformationMessage(
-      'VSCode MCP Endpoint: the VS Code windows on your computer cannot see this remote window. Install VSCode MCP Endpoint Relay on your computer to connect them?',
+      'VSCode MCP Instance: the VS Code windows on your computer cannot see this remote window. Install VSCode MCP Instance Relay on your computer to connect them?',
       'Install',
       "Don't Ask Again",
     );
@@ -121,17 +121,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const vsix = vscode.Uri.joinPath(context.extensionUri, RELAY_VSIX);
     try {
       await vscode.commands.executeCommand('workbench.extensions.installExtension', vsix);
-      log.info('Installed VSCode MCP Endpoint Relay on the local machine.');
+      log.info('Installed VSCode MCP Instance Relay on the local machine.');
     } catch (err) {
-      log.error(`Could not install VSCode MCP Endpoint Relay: ${(err as Error).message}`);
+      log.error(`Could not install VSCode MCP Instance Relay: ${(err as Error).message}`);
       void vscode.window.showErrorMessage(
-        `VSCode MCP Endpoint could not install the relay: ${(err as Error).message}. Copy ${vsix.fsPath} from this remote machine to your computer and install it there with "Extensions: Install from VSIX...".`,
+        `VSCode MCP Instance could not install the relay: ${(err as Error).message}. Copy ${vsix.fsPath} from this remote machine to your computer and install it there with "Extensions: Install from VSIX...".`,
       );
       return;
     }
     await publishToRelay();
     if (relayConnected) return;
-    const reload = await vscode.window.showInformationMessage('VSCode MCP Endpoint Relay is installed. Reload the window to connect it.', 'Reload Window');
+    const reload = await vscode.window.showInformationMessage('VSCode MCP Instance Relay is installed. Reload the window to connect it.', 'Reload Window');
     if (reload) await vscode.commands.executeCommand('workbench.action.reloadWindow');
   };
   const relay: Relay | undefined = remote
@@ -153,7 +153,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (!self) return;
     const list = peers();
     status.text = `$(plug) MCP :${self.port}${self.role ? ` · ${self.role}` : ''}`;
-    status.tooltip = `VSCode MCP Endpoint — this window is an MCP server at ${instanceUrl(self)}\n${list.length} other window${list.length === 1 ? '' : 's'} connected`;
+    status.tooltip = `VSCode MCP Instance — this window is an MCP server at ${instanceUrl(self)}\n${list.length} other window${list.length === 1 ? '' : 's'} connected`;
     status.show();
     const snapshot = JSON.stringify(list.map((p) => [p.id, p.port, p.name, p.role]));
     if (snapshot !== lastPeers) {
@@ -165,7 +165,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const start = async () => {
     await server?.close();
     server = new McpHttpServer({
-      name: `vscode-mcp-endpoint (${workspaceName()})`,
+      name: `vscode-mcp-instance (${workspaceName()})`,
       version,
       token,
       instructions: () =>
@@ -190,7 +190,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await start();
   } catch (err) {
     log.error(`Could not start the MCP server: ${err}`);
-    void vscode.window.showErrorMessage(`VSCode MCP Endpoint could not start its server: ${(err as Error).message}`);
+    void vscode.window.showErrorMessage(`VSCode MCP Instance could not start its server: ${(err as Error).message}`);
     return;
   }
 
@@ -213,13 +213,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('mcpEndpoint.setRole', async () => {
       const config = vscode.workspace.getConfiguration('mcpEndpoint');
       const role = await vscode.window.showInputBox({
-        title: 'VSCode MCP Endpoint — role of this window (1/2)',
+        title: 'VSCode MCP Instance — role of this window (1/2)',
         prompt: 'Short name other windows can address this one by, e.g. frontend, backend, prod-logs. Leave empty to clear.',
         value: currentRole().role,
       });
       if (role === undefined) return;
       const description = await vscode.window.showInputBox({
-        title: 'VSCode MCP Endpoint — role of this window (2/2)',
+        title: 'VSCode MCP Instance — role of this window (2/2)',
         prompt: 'What this window is for and what an agent can find or do here.',
         placeHolder: 'e.g. Order service (Spring Boot). Owns the REST API and the database migrations.',
         value: currentRole().description,
@@ -238,7 +238,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         { label: '$(copy) Copy connection config for this window…', action: 'mcpEndpoint.copyConfig' },
         { label: '$(output) Show log', action: 'mcpEndpoint.showLog' },
       ];
-      const picked = await vscode.window.showQuickPick(items, { title: 'VSCode MCP Endpoint — running VS Code windows' });
+      const picked = await vscode.window.showQuickPick(items, { title: 'VSCode MCP Instance — running VS Code windows' });
       if (picked?.action) await vscode.commands.executeCommand(picked.action);
     }),
     vscode.commands.registerCommand('mcpEndpoint.copyConfig', async () => {
@@ -261,20 +261,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             config: { servers: { [key]: { type: 'http', url: instanceUrl(self!), headers: { Authorization: `Bearer ${token}` } } } },
           },
         ],
-        { title: 'VSCode MCP Endpoint — copy connection config for this window' },
+        { title: 'VSCode MCP Instance — copy connection config for this window' },
       );
       if (!picked) return;
       await vscode.env.clipboard.writeText(JSON.stringify(picked.config, null, 2));
-      void vscode.window.showInformationMessage(`VSCode MCP Endpoint: ${picked.label} config copied to the clipboard.`);
+      void vscode.window.showInformationMessage(`VSCode MCP Instance: ${picked.label} config copied to the clipboard.`);
     }),
   );
 
   // Native chat tools: usable right away, without the user starting an MCP server first.
   const runChatTool = async (name: string, input: Record<string, unknown>): Promise<vscode.LanguageModelToolResult> => {
     if (!vscode.workspace.getConfiguration('mcpEndpoint').get<boolean>('exposePeersToChat', true)) {
-      throw new Error('VSCode MCP Endpoint chat tools are disabled by the mcpEndpoint.exposePeersToChat setting.');
+      throw new Error('VSCode MCP Instance chat tools are disabled by the mcpEndpoint.exposePeersToChat setting.');
     }
-    if (!self) throw new Error('The VSCode MCP Endpoint server of this window is not running.');
+    if (!self) throw new Error('The VSCode MCP Instance server of this window is not running.');
     const tool = createTools({ registry: reg, tasks, self: () => self!, relay }).find((t) => t.name === name)!;
     const args = input ?? {};
     const invalid = validateArgs(tool.inputSchema, args);

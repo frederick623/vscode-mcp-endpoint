@@ -22,7 +22,7 @@ export function parseArgs(argv: string[]): { query?: string } {
       return { query: value };
     }
     if (flag === '--help' || flag === '-h') {
-      throw new Error('Usage: vscode-mcp-endpoint [--workspace <path> | --instance <id-or-name>]');
+      throw new Error('Usage: vscode-mcp-instance [--workspace <path> | --instance <id-or-name>]');
     }
     throw new Error(`Unknown argument: ${argv[i]}`);
   }

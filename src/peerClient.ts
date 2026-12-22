@@ -3,7 +3,7 @@ import type { CallToolResult } from './mcpServer';
 
 export type Post = (instance: InstanceRecord, message: unknown, timeoutMs?: number) => Promise<any>;
 
-/** The windows on the local machine of a remote (SSH, WSL, container) window, as seen by VSCode MCP Endpoint Relay. */
+/** The windows on the local machine of a remote (SSH, WSL, container) window, as seen by VSCode MCP Instance Relay. */
 export interface Relay {
   list(): Promise<InstanceRecord[]>;
   rpc(id: string, message: unknown, timeoutMs?: number): Promise<any>;

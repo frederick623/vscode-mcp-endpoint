@@ -3,7 +3,7 @@ import { postRpc } from '../../src/peerClient';
 import { InstanceRecord, Registry, toPublic } from '../../src/registry';
 
 /**
- * Local half of VSCode MCP Endpoint for remote (SSH, WSL, container) windows. Runs in the window's local extension
+ * Local half of VSCode MCP Instance for remote (SSH, WSL, container) windows. Runs in the window's local extension
  * host, so it sees the same registry as the local windows. The remote half calls its commands to list
  * itself there (behind a port VS Code forwards) and to reach the local windows.
  */

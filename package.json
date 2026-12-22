@@ -1,6 +1,6 @@
 {
-  "name": "vscode-mcp-endpoint",
-  "displayName": "VSCode MCP Endpoint",
+  "name": "vscode-mcp-instance",
+  "displayName": "VSCode MCP Instance",
   "description": "Turns every VS Code window into an MCP server so windows (and external agents) can interact with each other's workspaces.",
   "version": "1.1.0",
   "publisher": "frederick623",
@@ -21,7 +21,7 @@
   ],
   "main": "./out/extension.js",
   "bin": {
-    "vscode-mcp-endpoint": "./out/stdioProxy.js"
+    "vscode-mcp-instance": "./out/stdioProxy.js"
   },
   "extensionKind": [
     "workspace"
@@ -49,38 +49,38 @@
       {
         "command": "mcpEndpoint.setRole",
         "title": "Set Window Role",
-        "category": "VSCode MCP Endpoint"
+        "category": "VSCode MCP Instance"
       },
       {
         "command": "mcpEndpoint.copyConfig",
         "title": "Copy Connection Config",
-        "category": "VSCode MCP Endpoint"
+        "category": "VSCode MCP Instance"
       },
       {
         "command": "mcpEndpoint.showInstances",
         "title": "Show Running Instances",
-        "category": "VSCode MCP Endpoint"
+        "category": "VSCode MCP Instance"
       },
       {
         "command": "mcpEndpoint.restart",
         "title": "Restart Server",
-        "category": "VSCode MCP Endpoint"
+        "category": "VSCode MCP Instance"
       },
       {
         "command": "mcpEndpoint.showLog",
         "title": "Show Log",
-        "category": "VSCode MCP Endpoint"
+        "category": "VSCode MCP Instance"
       }
     ],
     "mcpServerDefinitionProviders": [
       {
         "id": "mcpEndpoint.peers",
-        "label": "Other VS Code Windows (VSCode MCP Endpoint)"
+        "label": "Other VS Code Windows (VSCode MCP Instance)"
       }
     ],
     "chatInstructions": [
       {
-        "path": "./chat/mcp-endpoint.instructions.md",
+        "path": "./chat/mcp-instance.instructions.md",
         "when": "config.mcpEndpoint.exposePeersToChat"
       }
     ],
@@ -89,7 +89,7 @@
         "name": "mcpEndpoint_listInstances",
         "toolReferenceName": "listInstances",
         "displayName": "List VS Code Windows",
-        "userDescription": "Lists the running VS Code windows (VSCode MCP Endpoint) with their role and workspace folders.",
+        "userDescription": "Lists the running VS Code windows (VSCode MCP Instance) with their role and workspace folders.",
         "modelDescription": "Lists every running VS Code window (also called instance, workspace or MCP instance) on this machine, including this one (marked isSelf), with its id, name, workspace folders and, when set, its role (e.g. frontend, backend, prod-logs) and role description. In a remote (SSH, WSL, container) window the windows of the local machine are included too, marked relayed. Call it whenever the user mentions another VS Code window, instance, workspace, project or 'MCP instance' by name that is not one of your tool groups, before saying it cannot be found: those windows are not separate MCP tool groups. Then use mcpEndpoint_callInstance to work in them.",
         "canBeReferencedInPrompt": true,
         "icon": "$(window)",
@@ -153,7 +153,7 @@
       }
     ],
     "configuration": {
-      "title": "VSCode MCP Endpoint",
+      "title": "VSCode MCP Instance",
       "properties": {
         "mcpEndpoint.port": {
           "type": "integer",
@@ -165,7 +165,7 @@
         "mcpEndpoint.exposePeersToChat": {
           "type": "boolean",
           "default": true,
-          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's other coordination tools (report_task_result, Outlook/Teams tools), when enabled, are offered as the \"VSCode MCP Endpoint: coordination\" MCP server."
+          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's other coordination tools (report_task_result, Outlook/Teams tools), when enabled, are offered as the \"VSCode MCP Instance: coordination\" MCP server."
         },
         "mcpEndpoint.enableWriteTools": {
           "type": "boolean",
@@ -211,7 +211,7 @@
     "test": "npm run compile && node --test out/test/",
     "vscode:prepublish": "npm run compile",
     "package": "npm run package:relay && vsce package --no-dependencies",
-    "package:relay": "npm --prefix relay run package -- -o ../out/mcp-endpoint-relay.vsix"
+    "package:relay": "npm --prefix relay run package -- -o ../out/mcp-instance-relay.vsix"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -221,6 +221,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/frederick623/vscode-mcp-endpoint.git"
+    "url": "https://github.com/frederick623/vscode-mcp-instance.git"
   }
 }
