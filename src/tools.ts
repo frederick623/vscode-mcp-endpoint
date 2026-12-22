@@ -648,7 +648,10 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
     );
   }
 
-  if (config.get<boolean>('enableTerminalTool', false)) {
+  // On by default, so never in an untrusted workspace: its settings could not have turned them off.
+  const trusted = vscode.workspace.isTrusted;
+
+  if (trusted && config.get<boolean>('enableTerminalTool', true)) {
     tools.push({
       name: 'run_terminal_command',
       description: `Runs a shell command in this window's integrated terminal ("${TERMINAL_NAME}", starting in the workspace folder) and returns its output and exit code.`,
@@ -665,7 +668,7 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
     });
   }
 
-  if (config.get<boolean>('enableAgentTasks', false)) {
+  if (trusted && config.get<boolean>('enableAgentTasks', true)) {
     tools.push(
       {
         name: 'start_agent_task',
