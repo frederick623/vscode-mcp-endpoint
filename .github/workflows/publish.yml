@@ -1,0 +1,44 @@
+name: Publish extension
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME must match package.json version ($expected)."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - name: Package extension with bundled relay
+        run: npm run package
+      - name: Publish to Visual Studio Marketplace
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          npx --no-install vsce publish --oidc --packagePath "vscode-mcp-instance-${version}.vsix"

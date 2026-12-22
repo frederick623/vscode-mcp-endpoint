@@ -1,4 +1,5 @@
 .vscode/**
+.github/**
 src/**
 out/test/**
 !out/mcp-instance-relay.vsix
