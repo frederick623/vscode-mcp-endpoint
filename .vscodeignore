@@ -1,7 +1,7 @@
 .vscode/**
 src/**
 out/test/**
-!out/mcp-endpoint-relay.vsix
+!out/mcp-instance-relay.vsix
 **/*.map
 tsconfig.json
 .gitignore

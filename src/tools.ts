@@ -16,7 +16,7 @@ export interface ToolContext {
 }
 
 /** Name under which a window's coordination tools are offered to its own chat. */
-export const HUB_LABEL = 'VSCode MCP Endpoint: coordination';
+export const HUB_LABEL = 'VSCode MCP Instance: coordination';
 
 /**
  * Tools offered to a window's own agent (scope "hub"); the rest would duplicate what that agent can already do.
@@ -41,7 +41,7 @@ export const CHAT_TOOLS: Record<string, string> = {
 const DEFAULT_EXCLUDE = '**/{node_modules,.git}/**';
 const MAX_READ_CHARS = 200_000;
 const MAX_SEARCH_FILE_BYTES = 1024 * 1024;
-const TERMINAL_NAME = 'VSCode MCP Endpoint';
+const TERMINAL_NAME = 'VSCode MCP Instance';
 
 function folders(): readonly vscode.WorkspaceFolder[] {
   const result = vscode.workspace.workspaceFolders;
@@ -248,7 +248,7 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
     {
       name: 'list_instances',
       description:
-        'Lists every running VS Code window on this machine (including this one, marked isSelf) with its id, name, workspace folders and, when its user set one, its role (e.g. frontend, backend, prod-logs) and role description. In a remote (SSH, WSL, container) window the windows of the local machine are included too, marked relayed, when VSCode MCP Endpoint Relay is installed there. Use it to pick the right target for call_instance.',
+        'Lists every running VS Code window on this machine (including this one, marked isSelf) with its id, name, workspace folders and, when its user set one, its role (e.g. frontend, backend, prod-logs) and role description. In a remote (SSH, WSL, container) window the windows of the local machine are included too, marked relayed, when VSCode MCP Instance Relay is installed there. Use it to pick the right target for call_instance.',
       inputSchema: { type: 'object', properties: {} },
       annotations: { readOnlyHint: true },
       handler: async () => (await instances()).map((i) => toPublic(i, ctx.self().id)),
@@ -716,7 +716,7 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
       },
       {
         name: 'report_task_result',
-        description: 'Reports the outcome of a job this window received through VSCode MCP Endpoint (the prompt names its taskId). Call it once, when the job is finished or cannot be completed.',
+        description: 'Reports the outcome of a job this window received through VSCode MCP Instance (the prompt names its taskId). Call it once, when the job is finished or cannot be completed.',
         inputSchema: {
           type: 'object',
           properties: {

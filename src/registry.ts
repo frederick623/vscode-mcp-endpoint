@@ -13,14 +13,20 @@ export interface InstanceRecord {
   /** What the window is for, e.g. "backend" or "prod-logs"; set by its user. */
   role?: string;
   roleDescription?: string;
-  /** Window on the local machine of a remote window, reached through VSCode MCP Endpoint Relay rather than over HTTP. */
+  /** Window on the local machine of a remote window, reached through VSCode MCP Instance Relay rather than over HTTP. */
   relayed?: boolean;
 }
 
 export type PublicInstance = Omit<InstanceRecord, 'token' | 'pid'> & { isSelf?: boolean };
 
 export function defaultRegistryDir(): string {
-  return process.env.VSCODE_MCP_ENDPOINT_DIR || path.join(os.homedir(), '.vscode-mcp-endpoint', 'instances');
+  if (process.env.VSCODE_MCP_INSTANCE_DIR) return process.env.VSCODE_MCP_INSTANCE_DIR;
+  if (process.env.VSCODE_MCP_ENDPOINT_DIR) return process.env.VSCODE_MCP_ENDPOINT_DIR;
+
+  const newDir = path.join(os.homedir(), '.vscode-mcp-instance', 'instances');
+  const oldDir = path.join(os.homedir(), '.vscode-mcp-endpoint', 'instances');
+  if (!fs.existsSync(newDir) && fs.existsSync(oldDir)) return oldDir;
+  return newDir;
 }
 
 export function instanceUrl(instance: Pick<InstanceRecord, 'port'>): string {
@@ -168,7 +174,7 @@ export function resolveInstance(instances: InstanceRecord[], query: string): Ins
   throw new Error(
     instances.length
       ? `No VS Code window matches "${query}". Running: ${describe(instances)}.`
-      : 'No VS Code window with VSCode MCP Endpoint is running.',
+      : 'No VS Code window with VSCode MCP Instance is running.',
   );
 }
 

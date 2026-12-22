@@ -1,7 +1,7 @@
 {
-  "name": "vscode-mcp-endpoint-relay",
-  "displayName": "VSCode MCP Endpoint Relay",
-  "description": "Local companion of VSCode MCP Endpoint for remote (SSH, WSL, container) windows: lists them next to your local windows and lets them reach the local ones.",
+  "name": "vscode-mcp-instance-relay",
+  "displayName": "VSCode MCP Instance Relay",
+  "description": "Local companion of VSCode MCP Instance for remote (SSH, WSL, container) windows: lists them next to your local windows and lets them reach the local ones.",
   "version": "0.1.0",
   "publisher": "frederick623",
   "license": "GPL-3.0-only",
@@ -34,6 +34,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/frederick623/vscode-mcp-endpoint.git"
+    "url": "https://github.com/frederick623/vscode-mcp-instance.git"
   }
 }
