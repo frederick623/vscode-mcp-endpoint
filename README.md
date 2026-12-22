@@ -8,7 +8,7 @@ For example, keep your frontend open locally and your backend open over SSH. Fro
 
 ## Get started
 
-1. With VS Code 1.101 or newer, run `npm install` and `npm run package` in this repository. In VS Code, run **Extensions: Install from VSIX...** and select the generated `.vsix`. The endpoint starts automatically.
+1. With VS Code 1.101 or newer and Node.js 22 or newer, run `npm ci` and `npm run package` in this repository. In VS Code, run **Extensions: Install from VSIX...** and select the generated `.vsix`. The endpoint starts automatically.
 2. Open two workspaces. In the backend window, run **VSCode MCP Instance: Set Window Role** and enter `backend`. You can also use its workspace name instead of setting a role.
 3. In the frontend's agent chat, use `#listInstances` to find windows, then try:
 
@@ -34,3 +34,11 @@ In the window you want to connect to, run **VSCode MCP Instance: Copy Connection
 | --- | --- |
 | **stdio proxy** | Recommended for clients that can launch a command. Run the generated `node .../out/stdioProxy.js` command on the machine with the window's registry. A `--workspace` selector survives window restarts. For an SSH window reached through the relay, use the proxy from a local installation. |
 | **HTTP** | Use the copied `http://127.0.0.1:<port>/mcp` URL and `Authorization: Bearer <token>` header. Copy fresh config after reopening the window; `mcpEndpoint.port` can request a fixed port but does not fix the token. |
+
+## Publish to Visual Studio Marketplace
+
+The `.github/workflows/publish.yml` workflow uses [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing) with GitHub OIDC. No PAT or repository secret is needed. The Marketplace policy for publisher `frederick623` must specify owner `frederick623`, repository `vscode-mcp-instance`, workflow `publish.yml`, and an empty Environment.
+
+To publish the current version, push the workflow to `main`, then select **Actions > Publish extension > Run workflow** on `main`. For subsequent releases, update `package.json` and `package-lock.json` to an unpublished version, commit and push them, then push a matching tag (for example, `v1.1.0` for version `1.1.0`). Tag/version mismatches fail before publishing.
+
+The workflow runs the tests and packages the extension, including the bundled relay VSIX, before publishing. It does not publish the relay as a separate Marketplace extension. Publishing an already-published version fails; increment the version before another release.
