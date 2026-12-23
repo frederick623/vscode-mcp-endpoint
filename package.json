@@ -208,7 +208,7 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
-    "test": "npm run compile && node --test out/test/",
+    "test": "npm run compile && node --test \"out/test/*.test.js\"",
     "vscode:prepublish": "npm run compile",
     "package": "npm run package:relay && vsce package --no-dependencies",
     "package:relay": "npm --prefix relay run package -- -o ../out/mcp-instance-relay.vsix"
