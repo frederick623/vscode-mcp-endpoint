@@ -23,7 +23,6 @@ export const HUB_LABEL = 'VSCode MCP Instance: coordination';
  * list_instances and call_instance are offered to it as native chat tools instead (see CHAT_TOOLS).
  */
 export const HUB_TOOLS = new Set([
-  'report_task_result',
   'search_outlook',
   'read_outlook_message',
   'read_teams_window',
@@ -36,6 +35,8 @@ export const HUB_TOOLS = new Set([
 export const CHAT_TOOLS: Record<string, string> = {
   mcpEndpoint_listInstances: 'list_instances',
   mcpEndpoint_callInstance: 'call_instance',
+  // Agents receiving a task must be able to report without loading MCP tools (tool search may be unavailable).
+  mcpEndpoint_reportTaskResult: 'report_task_result',
 };
 
 const DEFAULT_EXCLUDE = '**/{node_modules,.git}/**';
@@ -689,7 +690,7 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
           const task = ctx.tasks.create(text, args.requester ? String(args.requester) : undefined);
           try {
             await vscode.commands.executeCommand('workbench.action.chat.newChat');
-            await vscode.commands.executeCommand('workbench.action.chat.open', { query: taskPrompt(task, HUB_LABEL), mode: 'agent' });
+            await vscode.commands.executeCommand('workbench.action.chat.open', { query: taskPrompt(task, ctx.self().id), mode: 'agent' });
           } catch (err) {
             ctx.tasks.report(task.id, 'failed', `The chat could not be started: ${(err as Error).message}`);
             throw new Error(`This window could not start its chat agent: ${(err as Error).message}`);

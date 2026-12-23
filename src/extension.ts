@@ -271,11 +271,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // Native chat tools: usable right away, without the user starting an MCP server first.
   const runChatTool = async (name: string, input: Record<string, unknown>): Promise<vscode.LanguageModelToolResult> => {
-    if (!vscode.workspace.getConfiguration('mcpEndpoint').get<boolean>('exposePeersToChat', true)) {
+    if (name !== 'report_task_result' && !vscode.workspace.getConfiguration('mcpEndpoint').get<boolean>('exposePeersToChat', true)) {
       throw new Error('VSCode MCP Instance chat tools are disabled by the mcpEndpoint.exposePeersToChat setting.');
     }
     if (!self) throw new Error('The VSCode MCP Instance server of this window is not running.');
-    const tool = createTools({ registry: reg, tasks, self: () => self!, relay }).find((t) => t.name === name)!;
+    const tool = createTools({ registry: reg, tasks, self: () => self!, relay }).find((t) => t.name === name);
+    if (!tool) throw new Error(`${name} is not enabled in this window.`);
     const args = input ?? {};
     const invalid = validateArgs(tool.inputSchema, args);
     if (invalid) throw new Error(invalid);
@@ -290,6 +291,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.lm.registerTool<Record<string, unknown>>(chatName, {
           invoke: (options) => runChatTool(mcpName, options.input),
           prepareInvocation: ({ input: raw }) => {
+            if (mcpName === 'report_task_result') return { invocationMessage: `Reporting the result of task ${String(raw?.taskId)}` };
             if (mcpName !== 'call_instance') return { invocationMessage: 'Listing the running VS Code windows' };
             const input = liftNestedCalls(raw ?? {});
             const target = String(input.instance);

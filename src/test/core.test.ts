@@ -152,7 +152,8 @@ test('peer client and stdio proxy reach the instance through the registry', asyn
 test('task store hands out tasks, wakes waiters on report and times out otherwise', async () => {
   const store = new TaskStore();
   const task = store.create('check the logs', 'backend');
-  assert.match(taskPrompt(task, 'Hub'), new RegExp(`report_task_result tool of the "Hub" MCP server with taskId "${task.id}"`));
+  assert.match(taskPrompt(task, 'abcd1234'), new RegExp(`mcpEndpoint_reportTaskResult tool with taskId "${task.id}"`));
+  assert.match(taskPrompt(task, 'abcd1234'), /instance "abcd1234", tool "report_task_result"/);
   assert.equal((await store.wait(task.id, 20)).status, 'running');
 
   const waiting = store.wait(task.id, 5000);

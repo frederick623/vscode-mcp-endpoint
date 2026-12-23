@@ -64,10 +64,12 @@ export class TaskStore {
   }
 }
 
-export function taskPrompt(task: AgentTask, hubLabel: string): string {
+export function taskPrompt(task: AgentTask, selfId: string): string {
   return (
     `[VSCode MCP Instance task ${task.id}${task.requester ? ` requested by ${task.requester}` : ''}]\n\n${task.task}\n\n` +
-    `When you have finished, or cannot proceed, call the report_task_result tool of the "${hubLabel}" MCP server with ` +
-    `taskId "${task.id}", a status (done or failed) and a summary of what you found and changed. The requester only sees that summary.`
+    `When you have finished, or cannot proceed, call the mcpEndpoint_reportTaskResult tool with taskId "${task.id}", ` +
+    'a status (done or failed) and a summary of what you found and changed. The requester only sees that summary. ' +
+    'Call it directly by that name: it is a built-in tool and does not need to be searched for or loaded first. ' +
+    `Only if it is unavailable, call mcpEndpoint_callInstance with instance "${selfId}", tool "report_task_result" and the same arguments.`
   );
 }

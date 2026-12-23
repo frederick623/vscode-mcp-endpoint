@@ -150,6 +150,42 @@
             "instance"
           ]
         }
+      },
+      {
+        "name": "mcpEndpoint_reportTaskResult",
+        "toolReferenceName": "reportTaskResult",
+        "displayName": "Report VSCode MCP Instance Task Result",
+        "userDescription": "Sends the outcome of a job another VS Code window handed to this window's agent back to the requester.",
+        "modelDescription": "Reports the outcome of a job this window received through VSCode MCP Instance (the prompt starts with \"[VSCode MCP Instance task <taskId>]\" and names the taskId). Call it once, when the job is finished or cannot be completed. The requester only sees the summary, so include the findings, the raw output it asked for, changes made (with file paths) and anything it must do next.",
+        "icon": "$(send)",
+        "tags": [
+          "mcpEndpoint"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "taskId": {
+              "type": "string",
+              "description": "The task id given in the prompt."
+            },
+            "summary": {
+              "type": "string",
+              "description": "Findings, changes made (with file paths) and anything the requester must do next."
+            },
+            "status": {
+              "type": "string",
+              "description": "done (default) or failed.",
+              "enum": [
+                "done",
+                "failed"
+              ]
+            }
+          },
+          "required": [
+            "taskId",
+            "summary"
+          ]
+        }
       }
     ],
     "configuration": {
@@ -165,7 +201,7 @@
         "mcpEndpoint.exposePeersToChat": {
           "type": "boolean",
           "default": true,
-          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's other coordination tools (report_task_result, Outlook/Teams tools), when enabled, are offered as the \"VSCode MCP Instance: coordination\" MCP server."
+          "description": "Offer the other running VS Code windows as MCP servers, and list_instances / call_instance as chat tools, to this window's chat/agent mode. This window's Outlook/Teams tools, when enabled, are offered as the \"VSCode MCP Instance: coordination\" MCP server."
         },
         "mcpEndpoint.enableWriteTools": {
           "type": "boolean",
@@ -208,7 +244,7 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
-    "test": "npm run compile && node --test \"out/test/*.test.js\"",
+    "test": "npm run compile && node --test out/test/",
     "vscode:prepublish": "npm run compile",
     "package": "npm run package:relay && vsce package --no-dependencies",
     "package:relay": "npm --prefix relay run package -- -o ../out/mcp-instance-relay.vsix"
