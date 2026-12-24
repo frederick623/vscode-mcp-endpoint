@@ -2,7 +2,7 @@
   "name": "vscode-mcp-instance",
   "displayName": "VSCode MCP Instance",
   "description": "Turns every VS Code window into an MCP server so windows (and external agents) can interact with each other's workspaces.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "frederick623",
   "license": "GPL-3.0-only",
   "icon": "images/icon.png",
@@ -149,6 +149,50 @@
           "required": [
             "instance"
           ]
+        }
+      },
+      {
+        "name": "mcpEndpoint_discussion",
+        "toolReferenceName": "discussion",
+        "displayName": "Discussion Between VS Code Windows",
+        "userDescription": "Has this window's agent and the agents of one or more other VS Code windows work together on a prompt, e.g. \"#discussion frontend backend : agree on the new order API\".",
+        "modelDescription": "Has this window's agent (you) and the agents of one or more other running VS Code windows work together on one prompt, round by round. Use it when the user asks for a discussion, or wants several windows to collaborate on a task, e.g. \"discussion XXX YYY : do something\" (XXX and YYY are the other participants, the text after the colon the prompt). Each call runs one round: every participant's own agent works on the prompt in its workspace and sees what everyone, including your contribution, said since its last turn; the call returns what they reported. Start with instances and a self-contained prompt (and your own contribution so far, if any). You are a participant too: after each round, do this window's part of the work (investigate and change this workspace as the assignment needs, answer their questions), then call again with the returned discussionId and your contribution. Set final on the last round and stop once the goal is reached. Use mcpEndpoint_listInstances first if unsure which windows are meant.",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(comment-discussion)",
+        "tags": [
+          "mcpEndpoint"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "instances": {
+              "type": "array",
+              "description": "To start a discussion: the other participating windows, as ids, workspace names, roles or workspace folder paths (see mcpEndpoint_listInstances). This window always takes part.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "prompt": {
+              "type": "string",
+              "description": "To start a discussion: self-contained assignment for all participants. Their agents know nothing else about the request."
+            },
+            "discussionId": {
+              "type": "string",
+              "description": "To run the next round: the discussionId returned by the previous call."
+            },
+            "contribution": {
+              "type": "string",
+              "description": "This window's own contribution, shared with the participants in this round: what it found, decided or changed (with file paths) and answers to their questions. Required with discussionId."
+            },
+            "final": {
+              "type": "boolean",
+              "description": "Tell the participants this is the last round and end the discussion afterwards (automatic after round 10)."
+            },
+            "waitMinutes": {
+              "type": "integer",
+              "description": "How long to wait for the participants in this round (default 20, max 120)."
+            }
+          }
         }
       },
       {

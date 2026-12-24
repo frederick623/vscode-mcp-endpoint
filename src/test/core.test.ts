@@ -8,7 +8,7 @@ import { batchCalls, callTool, liftNestedCalls } from '../peerClient';
 import { InstanceRecord, Registry, resolveInstance } from '../registry';
 import { relay } from '../stdioProxy';
 import { filterLines } from '../desktopApps';
-import { taskPrompt, TaskStore } from '../tasks';
+import { DiscussionStore, discussionTask, taskPrompt, TaskStore } from '../tasks';
 
 const tools: ToolDefinition[] = [
   {
@@ -164,6 +164,33 @@ test('task store hands out tasks, wakes waiters on report and times out otherwis
 
   for (let i = 0; i < 60; i++) store.report(store.create(`t${i}`).id, 'done', '');
   assert.equal(store.list().length, 50);
+});
+
+test('discussion tasks name the participants and share what the others said', () => {
+  const host = { participant: 'app', status: 'done' as const, text: 'I need GET /orders' };
+  const first = discussionTask({ prompt: 'agree on the API', host: 'app', participant: 'backend', others: ['app', 'frontend'], round: 1, final: false, previous: [host] });
+  assert.match(first, /You are "backend"; the other participants are "app", "frontend"\. "app" started the discussion/);
+  assert.match(first, /agree on the API/);
+  assert.match(first, /What has been said so far:\n\n### app\nI need GET \/orders/);
+  assert.doesNotMatch(first, /last round/);
+
+  const previous = [
+    host,
+    { participant: 'backend', status: 'done' as const, text: 'POST /orders' },
+    { participant: 'frontend', status: 'timed out' as const, text: '' },
+  ];
+  const second = discussionTask({ prompt: 'agree on the API', host: 'app', participant: 'backend', others: ['app', 'frontend'], round: 2, final: true, previous });
+  assert.match(second, /### backend \(you\)\nPOST \/orders/);
+  assert.match(second, /### frontend \(timed out\)\n\(no summary\)/);
+  assert.match(second, /last round/);
+
+  const store = new DiscussionStore();
+  const d = store.create('agree on the API', ['b1', 'f1']);
+  assert.deepEqual(store.get(d.id).active, ['b1', 'f1']);
+  store.end(d.id);
+  assert.throws(() => store.get(d.id), /Unknown or finished discussion/);
+
+  assert.throws(() => batchCalls([{ tool: 'discussion' }]), /discussion cannot be chained/);
 });
 
 test('filterLines keeps matches with context and marks gaps', () => {

@@ -18,6 +18,14 @@ For example, keep your frontend open locally and your backend open over SSH. Fro
 
 No `mcp.json` is needed for VS Code chat. Click the **MCP** status bar item to see running windows. Read-only calls through `#callInstance` don't ask for confirmation; other calls do.
 
+To have the agents of several windows work on one prompt together, use `#discussion`:
+
+```text
+#discussion frontend backend : agree on the new order API and implement it on both sides
+```
+
+Each window's own agent works on the prompt in its workspace, and so does the agent of the window you ask from. The discussion runs round by round: after each round, your agent does its own part, then starts the next round with its contribution. In each round, every agent sees what all participants said since its last turn.
+
 ## Call a Remote SSH window through the relay
 
 1. Open the backend with **Remote - SSH** and install VSCode MCP Instance on the SSH host from that window.

@@ -4,7 +4,7 @@ import { McpHttpServer, toToolResult, validateArgs } from './mcpServer';
 import { liftNestedCalls, READ_ONLY_TOOLS, type Relay } from './peerClient';
 import { InstanceRecord, PublicInstance, Registry, instanceUrl } from './registry';
 import type { WindowRole } from './role';
-import { TaskStore } from './tasks';
+import { DiscussionStore, TaskStore } from './tasks';
 import { CHAT_TOOLS, createTools, HUB_LABEL, HUB_TOOLS } from './tools';
 
 /** Commands of VSCode MCP Instance Relay, the companion extension that runs on the local machine of remote windows. */
@@ -47,6 +47,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const token = randomBytes(32).toString('hex');
   const startedAt = new Date().toISOString();
   const tasks = new TaskStore();
+  const discussions = new DiscussionStore();
 
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 0);
   status.command = 'mcpEndpoint.showInstances';
@@ -172,9 +173,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         `This server is the VS Code window "${workspaceName()}"` +
         (self?.role ? `, whose role is "${self.role}"${self.roleDescription ? ` (${self.roleDescription})` : ''}` : '') +
         '. Paths are relative to its workspace. Use list_instances (it shows the role of every window) and call_instance to reach other open VS Code windows. ' +
-        "To hand a whole job to another window's own agent, run its start_agent_task tool through call_instance, then its get_agent_tasks tool with waitSeconds to collect the result.",
+        "To hand a whole job to another window's own agent, run its start_agent_task tool through call_instance, then its get_agent_tasks tool with waitSeconds to collect the result. " +
+        'To have the agents of several windows work on one prompt together, use discussion.',
       getTools: (scope) => {
-        const all = createTools({ registry: reg, tasks, self: () => self!, relay });
+        const all = createTools({ registry: reg, tasks, discussions, self: () => self!, relay });
         return scope === 'hub' ? all.filter((t) => HUB_TOOLS.has(t.name)) : all;
       },
       log: (m) => log.warn(m),
@@ -275,7 +277,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       throw new Error('VSCode MCP Instance chat tools are disabled by the mcpEndpoint.exposePeersToChat setting.');
     }
     if (!self) throw new Error('The VSCode MCP Instance server of this window is not running.');
-    const tool = createTools({ registry: reg, tasks, self: () => self!, relay }).find((t) => t.name === name);
+    const tool = createTools({ registry: reg, tasks, discussions, self: () => self!, relay }).find((t) => t.name === name);
     if (!tool) throw new Error(`${name} is not enabled in this window.`);
     const args = input ?? {};
     const invalid = validateArgs(tool.inputSchema, args);
@@ -292,6 +294,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           invoke: (options) => runChatTool(mcpName, options.input),
           prepareInvocation: ({ input: raw }) => {
             if (mcpName === 'report_task_result') return { invocationMessage: `Reporting the result of task ${String(raw?.taskId)}` };
+            if (mcpName === 'discussion') {
+              // Only starting a discussion asks; its later rounds were agreed to then.
+              if (raw?.discussionId !== undefined) return { invocationMessage: `Running the next round of discussion ${String(raw.discussionId)}` };
+              const names = (Array.isArray(raw?.instances) ? raw.instances : []).map(String);
+              const list = names.map((n: string) => `"${n}"`).join(', ');
+              return {
+                invocationMessage: `Discussing with VS Code window${names.length === 1 ? '' : 's'} ${list}`,
+                confirmationMessages: {
+                  title: 'Start a discussion with other VS Code windows?',
+                  message: new vscode.MarkdownString(
+                    `The agents of ${list} will work on this prompt in their own workspaces, together with this window's agent, over one or more rounds:\n\n\`\`\`text\n${String(raw?.prompt ?? '')}\n\`\`\``,
+                  ),
+                },
+              };
+            }
             if (mcpName !== 'call_instance') return { invocationMessage: 'Listing the running VS Code windows' };
             const input = liftNestedCalls(raw ?? {});
             const target = String(input.instance);

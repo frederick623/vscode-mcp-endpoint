@@ -3,13 +3,15 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { filterLines, READ_OUTLOOK_SCRIPT, READ_TEAMS_SCRIPT, runPowerShell, SEARCH_OUTLOOK_SCRIPT } from './desktopApps';
 import { RawToolResult, ToolDefinition } from './mcpServer';
-import { batchCalls, callTool, liftNestedCalls, listTools, MAX_BATCH_CALLS, Post, postRpc, Relay, resultText } from './peerClient';
+import { batchCalls, callTool, liftNestedCalls, listTools, MAX_BATCH_CALLS, Post, postRpc, Relay, resultText, UNCHAINABLE } from './peerClient';
 import { InstanceRecord, Registry, resolveInstance, toPublic } from './registry';
-import { taskPrompt, TaskStore } from './tasks';
+import { AgentTask, Discussion, DiscussionStore, DiscussionTurn, discussionTask, taskPrompt, TaskStore } from './tasks';
 
 export interface ToolContext {
   registry: Registry;
   tasks: TaskStore;
+  /** Discussions this window started; kept between their rounds. */
+  discussions: DiscussionStore;
   self(): InstanceRecord;
   /** Set in remote windows: reaches the windows on the local machine. */
   relay?: Relay;
@@ -35,6 +37,7 @@ export const HUB_TOOLS = new Set([
 export const CHAT_TOOLS: Record<string, string> = {
   mcpEndpoint_listInstances: 'list_instances',
   mcpEndpoint_callInstance: 'call_instance',
+  mcpEndpoint_discussion: 'discussion',
   // Agents receiving a task must be able to report without loading MCP tools (tool search may be unavailable).
   mcpEndpoint_reportTaskResult: 'report_task_result',
 };
@@ -42,6 +45,7 @@ export const CHAT_TOOLS: Record<string, string> = {
 const DEFAULT_EXCLUDE = '**/{node_modules,.git}/**';
 const MAX_READ_CHARS = 200_000;
 const MAX_SEARCH_FILE_BYTES = 1024 * 1024;
+const MAX_DISCUSSION_ROUNDS = 10;
 const TERMINAL_NAME = 'VSCode MCP Instance';
 
 function folders(): readonly vscode.WorkspaceFolder[] {
@@ -296,11 +300,127 @@ export function createTools(ctx: ToolContext): ToolDefinition[] {
           return results.map((r, i) => `### ${i + 1}. ${calls[i].tool}${r.failed ? ' (failed)' : ''}\n${r.text}`).join('\n\n');
         }
         if (!args.tool) {
-          return (await listTools(target, post)).filter((t) => t.name !== 'call_instance').map(({ name, description }) => ({ name, description }));
+          return (await listTools(target, post)).filter((t) => !UNCHAINABLE.has(t.name)).map(({ name, description }) => ({ name, description }));
         }
         // One hop only, so windows cannot bounce a request between each other.
-        if (args.tool === 'call_instance') throw new Error('call_instance cannot be chained through another window.');
+        if (UNCHAINABLE.has(String(args.tool))) throw new Error(`${args.tool} cannot be chained through another window.`);
         return new RawToolResult(await callTool(target, String(args.tool), (args.arguments ?? {}) as Record<string, unknown>, undefined, post));
+      },
+    },
+    {
+      name: 'discussion',
+      description:
+        "Has this window's agent and the agents of one or more other VS Code windows work together on one prompt, round by round. Each call runs one round: every participant's own agent (started through its start_agent_task tool) " +
+        "works on the prompt in its workspace and sees what everyone, including this window's contribution, said since its last turn; the call returns what they reported. " +
+        'Start with instances and prompt (optionally with this window\'s own contribution so far). Then do this window\'s part of the work, and call again with the returned discussionId and your contribution: ' +
+        'your findings, decisions, changes and answers to their questions. Set final on the last round; stop when the goal is reached. ' +
+        'Each round takes as long as the agents need (up to waitMinutes). The participating windows must allow agent tasks.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          instances: {
+            type: 'array',
+            description: 'To start a discussion: the other participating windows, as ids, workspace names, roles or workspace folder paths (see list_instances). This window always takes part.',
+            items: { type: 'string' },
+          },
+          prompt: { type: 'string', description: 'To start a discussion: self-contained assignment for all participants. Their agents know nothing else about the request.' },
+          discussionId: { type: 'string', description: 'To run the next round of a discussion: the id returned by the previous call.' },
+          contribution: {
+            type: 'string',
+            description: "This window's own contribution, shared with the participants in this round: what it found, decided or changed (with file paths) and answers to their questions. Required with discussionId.",
+          },
+          final: { type: 'boolean', description: `Tell the participants this is the last round and end the discussion afterwards (automatic after round ${MAX_DISCUSSION_ROUNDS}).` },
+          waitMinutes: { type: 'integer', description: 'How long to wait for the participants in this round (default 20, max 120). Late participants drop out of later rounds.' },
+        },
+      },
+      annotations: { destructiveHint: true, openWorldHint: true },
+      handler: async (args) => {
+        const all = await instances();
+        const me = ctx.self();
+        // A label every participant can also pass to call_instance.
+        const label = (p: InstanceRecord) => (all.filter((i) => i.name.toLowerCase() === p.name.toLowerCase()).length === 1 ? p.name : p.id);
+        const labelOf = (id: string) => {
+          const p = all.find((i) => i.id === id);
+          return p ? label(p) : id;
+        };
+        const contribution = String(args.contribution ?? '').trim();
+        let discussion: Discussion;
+        if (args.discussionId !== undefined) {
+          if (args.instances !== undefined || args.prompt !== undefined) throw new Error('Pass either discussionId to continue a discussion, or instances and prompt to start one.');
+          if (!contribution) throw new Error("contribution must not be empty: tell the participants what this window found, decided or changed, and answer their questions.");
+          discussion = ctx.discussions.get(String(args.discussionId));
+        } else {
+          const prompt = String(args.prompt ?? '').trim();
+          if (!prompt) throw new Error('prompt must not be empty.');
+          if (!Array.isArray(args.instances) || !args.instances.length) throw new Error('instances must be a non-empty array of window names, roles or ids.');
+          const ids: string[] = [];
+          for (const query of args.instances) {
+            const p = resolveInstance(all, String(query));
+            if (p.id === me.id) continue; // This window takes part anyway, through its contributions.
+            if (!ids.includes(p.id)) ids.push(p.id);
+          }
+          if (!ids.length) throw new Error('instances must name at least one other VS Code window.');
+          discussion = ctx.discussions.create(prompt, ids);
+        }
+
+        const round = ++discussion.round;
+        const final = args.final === true || round >= MAX_DISCUSSION_ROUNDS;
+        const waitMs = limitOf(args.waitMinutes, 20, 120) * 60_000;
+        const host = label(me);
+        const requester = `${host} (discussion ${discussion.id})`;
+        const previous: DiscussionTurn[] = [...(contribution ? [{ participant: host, status: 'done' as const, text: contribution }] : []), ...discussion.previous];
+
+        const turn = async (id: string): Promise<DiscussionTurn> => {
+          const participant = labelOf(id);
+          const p = all.find((i) => i.id === id);
+          if (!p) return { participant, status: 'unreachable', text: 'The window has been closed.' };
+          const task = discussionTask({
+            prompt: discussion.prompt,
+            host,
+            participant,
+            others: [host, ...discussion.participants.filter((q) => q !== id).map(labelOf)],
+            round,
+            final,
+            previous,
+          });
+          try {
+            const started = await callTool(p, 'start_agent_task', { task, requester }, undefined, post);
+            if (started.isError) return { participant, status: 'unreachable', text: `Could not start its agent: ${resultText(started)}` };
+            const taskId = String(JSON.parse(resultText(started)).taskId);
+            const until = Date.now() + waitMs;
+            for (;;) {
+              const waitSeconds = Math.min(240, Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+              const reply = await callTool(p, 'get_agent_tasks', { taskId, waitSeconds }, undefined, post);
+              if (reply.isError) return { participant, status: 'unreachable', text: resultText(reply) };
+              const state = JSON.parse(resultText(reply)) as AgentTask;
+              if (state.status !== 'running') return { participant, status: state.status, text: state.result ?? '' };
+              if (Date.now() >= until) {
+                return { participant, status: 'timed out', text: `No result within ${waitMs / 60_000} minutes; task ${taskId} may still be running in that window (see its get_agent_tasks).` };
+              }
+            }
+          } catch (err) {
+            return { participant, status: 'unreachable', text: (err as Error).message };
+          }
+        };
+
+        const active = discussion.active;
+        const turns = await Promise.all(active.map(turn));
+        // An agent that is still working, or a window that cannot be reached, is not given another round.
+        discussion.active = active.filter((_, i) => turns[i].status === 'done' || turns[i].status === 'failed');
+        discussion.previous = turns;
+        const ended = final || !discussion.active.length;
+        if (ended) ctx.discussions.end(discussion.id);
+
+        const next = ended
+          ? final
+            ? 'The discussion is finished.'
+            : 'The discussion is finished: no participant is left.'
+          : `Next: do this window's own part of the work (investigate and change this workspace as the assignment needs, answer the questions above), ` +
+            `then call discussion with discussionId "${discussion.id}" and your contribution to run round ${round + 1} (set final for the last round). Stop calling once the goal is reached.`;
+        return (
+          `# Discussion ${discussion.id}, round ${round}: ${[host, ...discussion.participants.map(labelOf)].join(', ')}\n\n` +
+          `${turns.map((t) => `## ${t.participant} (${t.status})\n${t.text.trim() || '(no summary)'}`).join('\n\n')}\n\n---\n${next}`
+        );
       },
     },
     {

@@ -72,6 +72,9 @@ export const READ_ONLY_TOOLS = new Set([
 
 export const MAX_BATCH_CALLS = 20;
 
+/** Tools that reach other windows themselves; running them through another window could bounce requests around. */
+export const UNCHAINABLE = new Set(['call_instance', 'discussion']);
+
 export interface BatchCall {
   tool: string;
   arguments: Record<string, unknown>;
@@ -95,7 +98,7 @@ export function batchCalls(value: unknown): BatchCall[] {
     const tool = typeof call?.tool === 'string' ? call.tool : '';
     if (!tool) throw new Error(`calls[${i}] has no tool name.`);
     // One hop only, so windows cannot bounce a request between each other.
-    if (tool === 'call_instance') throw new Error('call_instance cannot be chained through another window.');
+    if (UNCHAINABLE.has(tool)) throw new Error(`${tool} cannot be chained through another window.`);
     const args = call.arguments ?? {};
     if (typeof args !== 'object' || Array.isArray(args)) throw new Error(`calls[${i}].arguments must be an object.`);
     return { tool, arguments: args as Record<string, unknown> };
